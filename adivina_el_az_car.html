@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adivina cuánto azúcar tiene - Desafío Interactivo</title>
+    <!-- Tailwind CSS para el diseño -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts para tipografías modernas -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js para efectos de sonido procedimentales -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Lucide Icons para hermosas ilustraciones minimalistas -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        }
+        .title-font {
+            font-family: 'Fredoka One', cursive;
+        }
+        /* Estilo 3D realista para los cubos de azúcar */
+        .sugar-cube {
+            position: relative;
+            width: 38px;
+            height: 38px;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #f0f0f0 60%, #dcdcdc 100%);
+            border-radius: 6px;
+            box-shadow: 
+                inset -2px -2px 4px rgba(0,0,0,0.1),
+                inset 2px 2px 3px rgba(255,255,255,0.9),
+                0 4px 6px rgba(0,0,0,0.15);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            animation: dropIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .sugar-cube-real {
+            background: radial-gradient(circle at 30% 30%, #fff7e6, #ffe8cc 60%, #ffd19a 100%);
+            box-shadow: 
+                inset -2px -2px 4px rgba(220,130,0,0.2),
+                inset 2px 2px 3px rgba(255,255,255,0.9),
+                0 4px 6px rgba(180,90,0,0.25);
+        }
+        @keyframes dropIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-50px) scale(0.6) rotate(15deg);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1) rotate(0deg);
+            }
+        }
+        .bounce-hover:hover {
+            transform: scale(1.05);
+        }
+        .pulse-soft {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-3 md:p-6 select-none overflow-x-hidden">
+
+<div class="w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-slate-100 flex flex-col md:min-h-[620px] transition-all duration-500">
+    
+    <!-- Barra de progreso e información superior -->
+    <header id="game-header" class="hidden border-b border-slate-100 bg-slate-50 px-6 py-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+        <div class="flex items-center gap-3">
+            <span class="bg-blue-100 text-blue-700 text-xs font-bold px-3 py-1.5 rounded-full title-font">DESAFÍO AZÚCAR</span>
+            <span id="progress-text" class="text-slate-600 font-semibold text-sm">Producto 1 de 7</span>
+        </div>
+        <!-- Indicador visual de progreso -->
+        <div class="w-full sm:w-48 bg-slate-200 h-2.5 rounded-full overflow-hidden">
+            <div id="progress-bar" class="bg-gradient-to-r from-cyan-400 to-blue-500 h-full transition-all duration-500" style="width: 14%;"></div>
+        </div>
+        <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-500">Desviación:</span>
+            <span id="deviation-badge" class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-md">0 cubos</span>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal Dinámico -->
+    <main id="main-content" class="flex-1 p-5 md:p-8 flex flex-col justify-between">
+        
+        <!-- PANTALLA INICIAL (START SCREEN) -->
+        <div id="start-screen" class="flex flex-col items-center text-center py-8 px-4 max-w-2xl mx-auto space-y-6">
+            <div class="w-24 h-24 bg-amber-50 rounded-full flex items-center justify-center shadow-lg relative pulse-soft">
+                <span class="text-5xl">🍬</span>
+                <span class="absolute -top-1 -right-1 text-2xl">⚡</span>
+            </div>
+            
+            <h1 class="text-3xl md:text-5xl font-extrabold text-slate-800 tracking-tight title-font leading-tight">
+                ¿Adivinas cuánto <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-500 to-orange-500">Azúcar</span> tiene?
+            </h1>
+            
+            <p class="text-base md:text-lg text-slate-600 leading-relaxed max-w-lg">
+                La industria oculta cantidades masivas de azúcar bajo el halo de comida "saludable" y empaques atractivos. ¿Serás capaz de adivinar los cubitos reales de cada producto?
+            </p>
+
+            <!-- Cuadro Informativo -->
+            <div class="bg-cyan-50 border border-cyan-100 rounded-2xl p-4 w-full flex items-start gap-3 text-left">
+                <div class="bg-cyan-500 text-white p-2 rounded-xl mt-0.5">
+                    <i data-lucide="info" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-cyan-900 text-sm">Regla del Juego</h4>
+                    <p class="text-xs text-cyan-800 leading-relaxed mt-0.5">
+                        Cada cubito equivale exactamente a <span class="font-bold">4 gramos</span> de azúcar de mesa. ¡La OMS recomienda no superar los 6 cubitos diarios (25g)!
+                    </p>
+                </div>
+            </div>
+
+            <!-- Botones -->
+            <div class="w-full pt-4 flex flex-col sm:flex-row gap-4 justify-center">
+                <button onclick="startGame(false)" class="bounce-hover flex-1 sm:flex-initial px-8 py-4 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-2xl shadow-lg shadow-teal-500/30 text-lg transition-all focus:ring-4 focus:ring-teal-200">
+                    ¡Comenzar Desafío! 🚀
+                </button>
+                <button onclick="toggleAudio()" id="audio-btn" class="bounce-hover flex items-center justify-center gap-2 px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition-all">
+                    <i data-lucide="volume-2" class="w-5 h-5"></i>
+                    <span>Sonidos: Activado</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA DE JUEGO (GAMEPLAY SCREEN) -->
+        <div id="game-screen" class="hidden flex-1 grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
+            
+            <div class="md:col-span-5 flex flex-col justify-center items-center p-6 bg-slate-50 border border-slate-100 rounded-3xl text-center space-y-4">
+                <div id="product-icon-container" class="w-36 h-36 bg-white rounded-3xl shadow-md border-2 border-slate-50 flex items-center justify-center text-7xl relative">
+                    <!-- Icono dinámico (emoji) -->
+                    <span id="product-emoji">🥤</span>
+                    <span id="product-badge" class="absolute -bottom-2 bg-slate-800 text-white text-xs px-3 py-1 rounded-full font-bold">350ml</span>
+                </div>
+                <div>
+                    <h2 id="product-name" class="text-2xl font-extrabold text-slate-800 title-font">Gaseosa de Cola</h2>
+                    <p id="product-desc" class="text-sm text-slate-500 mt-1">Lata estándar de almuerzo individual.</p>
+                </div>
+                <div class="bg-blue-50 text-blue-900 border border-blue-100 rounded-2xl p-3 w-full text-xs text-left flex items-start gap-2">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-blue-600 shrink-0 mt-0.5"></i>
+                    <span>Compara e imagina cuántos cubitos de 4g de azúcar se disuelven en esta porción.</span>
+                </div>
+            </div>
+
+            <div class="md:col-span-7 flex flex-col justify-between p-4 md:p-6 bg-white border border-slate-100 rounded-3xl shadow-sm">
+                
+                <!-- Cabecera de adivinanza / Estado -->
+                <div class="text-center md:text-left">
+                    <h3 id="panel-title" class="text-lg font-bold text-slate-700">Tu estimación de azúcar:</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Agrega cubitos usando los botones o haciendo clic en el plato.</p>
+                </div>
+
+                <!-- Plato / Contenedor para Cubitos (Interactiva) -->
+                <div id="dish-container" class="my-6 min-h-[160px] max-h-[180px] bg-slate-50 border-2 border-dashed border-slate-200 rounded-2xl p-4 flex flex-wrap justify-center items-center content-center gap-2 overflow-y-auto custom-scrollbar relative">
+                    <!-- Los cubitos se renderizarán dinámicamente aquí -->
+                    <div id="no-cubes-placeholder" class="text-slate-400 text-sm flex flex-col items-center gap-1">
+                        <i data-lucide="cookie" class="w-8 h-8 text-slate-300"></i>
+                        <span>¡0 cubos puestos! Alimento Libre de azúcar.</span>
+                    </div>
+                </div>
+
+                <!-- Controles Interactivos -->
+                <div id="guessing-controls" class="space-y-4">
+                    <div class="flex items-center justify-center gap-4">
+                        <button onclick="adjustSugar(-1)" class="bounce-hover w-14 h-14 bg-red-100 hover:bg-red-200 text-red-600 rounded-2xl flex items-center justify-center font-bold text-2xl transition-all shadow-sm">
+                            -
+                        </button>
+                        <div class="bg-slate-100 px-6 py-3 rounded-2xl text-center min-w-[120px] shadow-inner">
+                            <span id="cube-count-display" class="block text-2xl font-black text-slate-800 title-font">0</span>
+                            <span class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Cubitos (~0g)</span>
+                        </div>
+                        <button onclick="adjustSugar(1)" class="bounce-hover w-14 h-14 bg-emerald-100 hover:bg-emerald-200 text-emerald-600 rounded-2xl flex items-center justify-center font-bold text-2xl transition-all shadow-sm">
+                            +
+                        </button>
+                    </div>
+
+                    <button onclick="confirmGuess()" class="bounce-hover w-full py-4 bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold rounded-2xl shadow-lg shadow-indigo-500/20 text-md transition-all">
+                        ¡Confirmar mi Respuesta! 🎯
+                    </button>
+                </div>
+
+                <div id="reveal-controls" class="hidden space-y-4 animate-fade-in">
+                    <!-- Comparación de Resultados -->
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                            <span class="text-xs text-slate-400 font-bold uppercase block">Tu estimación</span>
+                            <span id="val-user" class="text-xl font-bold text-slate-700">0 cubitos</span>
+                        </div>
+                        <div class="p-3 bg-amber-50 rounded-2xl border border-amber-100">
+                            <span class="text-xs text-amber-500 font-bold uppercase block">Azúcar Real</span>
+                            <span id="val-real" class="text-xl font-bold text-amber-700">0 cubitos</span>
+                        </div>
+                    </div>
+
+                    <!-- Mensaje de Retroalimentación -->
+                    <div id="feedback-alert" class="p-4 rounded-2xl text-center font-bold text-sm">
+                        <!-- Generado por JS -->
+                    </div>
+
+                    <!-- Dato Curioso -->
+                    <div class="p-4 bg-slate-50 border border-slate-100 rounded-2xl text-left">
+                        <div class="flex items-center gap-2 text-indigo-600">
+                            <i data-lucide="lightbulb" class="w-4 h-4 shrink-0"></i>
+                            <span class="text-xs font-bold uppercase tracking-wide">Dato Sorprendente</span>
+                        </div>
+                        <p id="fun-fact" class="text-xs text-slate-600 mt-1 leading-relaxed">
+                            <!-- Generado por JS -->
+                        </p>
+                    </div>
+
+                    <button onclick="nextProduct()" class="bounce-hover w-full py-4 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-bold rounded-2xl shadow-lg shadow-teal-500/20 text-md transition-all flex items-center justify-center gap-2">
+                        <span>Siguiente Alimento</span>
+                        <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- PANTALLA FINAL (SUMMARY SCREEN) -->
+        <div id="summary-screen" class="hidden flex-col items-center py-6 px-4 space-y-6">
+            <div class="text-center space-y-2">
+                <span id="badge-rank" class="bg-indigo-100 text-indigo-700 text-xs font-extrabold px-4 py-2 rounded-full title-font uppercase tracking-wider">
+                    Rango: Detective del Azúcar 🕵️‍♂️
+                </span>
+                <h1 class="text-3xl md:text-4xl font-extrabold text-slate-800 title-font mt-2">¡Desafío Completado!</h1>
+                <p class="text-sm text-slate-500 max-w-md mx-auto">Mira la diferencia acumulada entre lo que creías que consumías y la impactante realidad.</p>
+            </div>
+
+            <!-- Panel de Resultados Métricas -->
+            <div class="w-full max-w-xl grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-indigo-50/50 border border-indigo-100 rounded-2xl p-4 text-center">
+                    <span class="text-xs text-indigo-600 font-bold uppercase block">Tu Estimación Total</span>
+                    <span id="summary-user-cubes" class="text-3xl font-extrabold text-indigo-700 title-font">0</span>
+                    <span class="text-[10px] text-slate-500 block">Cubos</span>
+                </div>
+                <div class="bg-amber-50 border border-amber-100 rounded-2xl p-4 text-center">
+                    <span class="text-xs text-amber-600 font-bold uppercase block">Realidad Total</span>
+                    <span id="summary-real-cubes" class="text-3xl font-extrabold text-amber-700 title-font">0</span>
+                    <span class="text-[10px] text-slate-500 block">Cubos</span>
+                </div>
+                <div class="bg-red-50 border border-red-100 rounded-2xl p-4 text-center">
+                    <span class="text-xs text-red-600 font-bold uppercase block">Desviación Total</span>
+                    <span id="summary-error" class="text-3xl font-extrabold text-red-700 title-font">0</span>
+                    <span class="text-[10px] text-slate-500 block">Cubos</span>
+                </div>
+            </div>
+
+            <div class="w-full max-w-xl bg-slate-50 rounded-2xl border border-slate-100 overflow-hidden">
+                <div class="bg-slate-200/50 px-4 py-2.5 flex justify-between text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                    <span>Producto</span>
+                    <div class="flex gap-8">
+                        <span>Tu Estimación</span>
+                        <span>Azúcar Real</span>
+                    </div>
+                </div>
+                <div id="summary-list" class="divide-y divide-slate-100 max-h-[180px] overflow-y-auto custom-scrollbar">
+                    <!-- Las filas se inyectan mediante JS -->
+                </div>
+            </div>
+
+            <!-- Consejos de salud rápidos -->
+            <div class="w-full max-w-xl bg-amber-50 border border-amber-100 rounded-2xl p-4 flex items-start gap-3">
+                <span class="text-2xl">💡</span>
+                <div class="text-left text-xs text-amber-900 leading-relaxed">
+                    <h4 class="font-bold">¿Cómo reducir el consumo oculto de azúcar?</h4>
+                    <p class="mt-0.5">Prioriza alimentos frescos, lee las etiquetas de ingredientes (el azúcar tiene más de 50 nombres distintos como jarabe de maíz o maltodextrina), y reduce progresivamente el consumo de bebidas procesadas.</p>
+                </div>
+            </div>
+
+            <!-- Botones finales -->
+            <div class="flex flex-col sm:flex-row gap-3 w-full max-w-xl">
+                <button onclick="restartGame()" class="bounce-hover flex-1 py-4 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-2xl shadow-lg shadow-teal-500/20 text-md transition-all">
+                    Intentar de Nuevo 🔄
+                </button>
+                <button onclick="copyResults()" class="bounce-hover px-6 py-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-2xl transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="share-2" class="w-5 h-5"></i>
+                    <span>Copiar Resultados</span>
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer educativo inferior -->
+    <footer class="border-t border-slate-100 bg-slate-50 px-6 py-4 flex flex-col sm:flex-row justify-between items-center text-center gap-2 text-xs text-slate-400">
+        <span>Diseñado para concientización nutricional. 1 cubito = 4g de azúcar.</span>
+        <span class="font-bold text-slate-500">¿Sorprendido? Protege tu salud.</span>
+    </footer>
+</div>
+
+<!-- Modal Toast para Alertas e Información -->
+<div id="toast-message" class="fixed bottom-6 right-6 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 opacity-0 translate-y-10 pointer-events-none flex items-center gap-2 z-50">
+    <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-text">Enlace de resultados copiado.</span>
+</div>
+
+<script>
+// Base de datos de productos reales con cubitos de azúcar
+const products = [
+    {
+        name: "Yogur Frutado",
+        emoji: "🥛",
+        portion: "1 vasito (125g)",
+        description: "Yogur saborizado regular de supermercado.",
+        sugarCubes: 3.5, // 14g de azúcar
+        fact: "Muchos yogures frutados contienen casi el triple de azúcar que el yogur natural. ¡Su porción puede contener tanto azúcar como una rosquilla azucarada debido al dulce añadido!"
+    },
+    {
+        name: "Jugo de Caja de Naranja",
+        emoji: "🧃",
+        portion: "1 cajita (200ml)",
+        description: "Jugo de frutas envasado de consumo infantil regular.",
+        sugarCubes: 5.5, // 22g de azúcar
+        fact: "Al exprimir la fruta industrialmente se elimina toda la fibra saludable. Esto deja el azúcar natural concentrado libre, que se absorbe tan rápido en la sangre como un refresco."
+    },
+    {
+        name: "Gaseosa Cola",
+        emoji: "🥤",
+        portion: "1 lata (350ml)",
+        description: "Bebida refrescante azucarada carbonatada líder.",
+        sugarCubes: 9, // 36g de azúcar
+        fact: "Una sola lata supera por sí sola los 6 cubitos diarios recomendados por la Organización Mundial de la Salud (OMS) para un adulto en todo un día."
+    },
+    {
+        name: "Barra de Cereal",
+        emoji: "🍫",
+        portion: "1 unidad (25g)",
+        description: "Barra comercial recomendada para desayunos rápidos o fitness.",
+        sugarCubes: 2.5, // 10g de azúcar
+        fact: "Se comercializan como una alternativa súper saludable y deportiva, pero casi el 40% del peso neto de una barra promedio proviene de azúcares y jarabes refinados."
+    },
+    {
+        name: "Té Helado Embotellado",
+        emoji: "🍵",
+        portion: "1 botella (500ml)",
+        description: "Bebida refrescante sabor té con limón.",
+        sugarCubes: 7, // 28g de azúcar
+        fact: "La palabra 'té' asocia salud en nuestra mente. Sin embargo, los tés industriales contienen tanto endulzante artificial y jarabe añadido como una botella pequeña de gaseosa."
+    },
+    {
+        name: "Cereal de Caja Azucarado",
+        emoji: "🥣",
+        portion: "1 porción estándar (40g)",
+        description: "Cereales infantiles con formas divertidas de caja tradicional.",
+        sugarCubes: 4, // 16g de azúcar
+        fact: "Aproximadamente un tercio de cada caja de cereal comercial para niños es azúcar puro. Esto se utiliza principalmente para garantizar la adicción al paladar de los más pequeños."
+    },
+    {
+        name: "Galletas con Chispas",
+        emoji: "🍪",
+        portion: "4 galletas (40g)",
+        description: "Porción de paquete estándar para meriendas rápidas.",
+        sugarCubes: 4.5, // 18g de azúcar
+        fact: "La combinación de grasa saturada y altos niveles de azúcar refinado desencadena potentes descargas de dopamina en el cerebro, un proceso muy similar al de las sustancias adictivas."
+    }
+];
+
+// Variables de Estado del Juego
+let currentProductIndex = 0;
+let userGuess = 0;
+let totalDeviation = 0;
+let playerGuesses = [];
+let audioEnabled = true;
+let synth = null;
+
+function initAudio() {
+    if (!synth) {
+        // Inicializamos un sintetizador simple pero agradable
+        synth = new Tone.Synth({
+            oscillator: { type: "sine" },
+            envelope: {
+                attack: 0.01,
+                decay: 0.1,
+                sustain: 0.1,
+                release: 0.5
+            }
+        }).toDestination();
+    }
+}
+
+function playSound(type) {
+    if (!audioEnabled) return;
+    try {
+        initAudio();
+        Tone.start();
+        const now = Tone.now();
+        if (type === "add") {
+            synth.triggerAttackRelease("C5", "16n", now);
+        } else if (type === "remove") {
+            synth.triggerAttackRelease("G4", "16n", now);
+        } else if (type === "success") {
+            // Arpegio mayor alegre
+            const synthPoly = new Tone.PolySynth().toDestination();
+            synthPoly.volume.value = -6;
+            synthPoly.triggerAttackRelease(["C5", "E5", "G5", "C6"], "8n", now);
+        } else if (type === "fail") {
+            // Nota descendente seria
+            synth.triggerAttackRelease("A3", "4n", now);
+        } else if (type === "click") {
+            synth.triggerAttackRelease("E4", "32n", now);
+        }
+    } catch (e) {
+        console.warn("La reproducción de sonido falló o requiere interacción directa:", e);
+    }
+}
+
+function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    const btn = document.getElementById("audio-btn");
+    if (audioEnabled) {
+        btn.innerHTML = `<i data-lucide="volume-2" class="w-5 h-5"></i><span>Sonidos: Activado</span>`;
+        playSound("click");
+    } else {
+        btn.innerHTML = `<i data-lucide="volume-x" class="w-5 h-5"></i><span>Sonidos: Silenciado</span>`;
+    }
+    lucide.createIcons();
+}
+
+function startGame() {
+    playSound("click");
+    // Ocultar pantalla de inicio, mostrar barra de juego y pantalla de juego
+    document.getElementById("start-screen").classList.add("hidden");
+    document.getElementById("game-header").classList.remove("hidden");
+    document.getElementById("game-screen").classList.remove("hidden");
+    
+    currentProductIndex = 0;
+    totalDeviation = 0;
+    playerGuesses = [];
+    
+    loadProduct(currentProductIndex);
+}
+
+function loadProduct(index) {
+    const product = products[index];
+    userGuess = 0;
+    
+    // Actualizar Encabezado
+    document.getElementById("progress-text").textContent = `Producto ${index + 1} de ${products.length}`;
+    const progressPercent = ((index + 1) / products.length) * 100;
+    document.getElementById("progress-bar").style.width = `${progressPercent}%`;
+    document.getElementById("deviation-badge").textContent = `${totalDeviation} cubos de desvío`;
+
+    // Actualizar Panel de Alimento
+    document.getElementById("product-emoji").textContent = product.emoji;
+    document.getElementById("product-badge").textContent = product.portion;
+    document.getElementById("product-name").textContent = product.name;
+    document.getElementById("product-desc").textContent = product.description;
+
+    // Reiniciar Panel de Adivinanza
+    document.getElementById("panel-title").textContent = "¿Cuántos cubitos crees que contiene?";
+    document.getElementById("cube-count-display").textContent = "0";
+    
+    // Ocultar controles de revelación y mostrar controles de entrada
+    document.getElementById("guessing-controls").classList.remove("hidden");
+    document.getElementById("reveal-controls").classList.add("hidden");
+
+    renderSugarCubes(0);
+}
+
+function renderSugarCubes(count, isReal = false) {
+    const container = document.getElementById("dish-container");
+    container.innerHTML = ""; // Limpiamos contenedor
+    
+    if (count === 0) {
+        const placeholder = document.createElement("div");
+        placeholder.id = "no-cubes-placeholder";
+        placeholder.className = "text-slate-400 text-sm flex flex-col items-center gap-1";
+        placeholder.innerHTML = `
+            <i data-lucide="cookie" class="w-8 h-8 text-slate-300"></i>
+            <span>${isReal ? "¡Increíblemente 0 cubos!" : "¡0 cubos puestos! Alimento Libre de azúcar."}</span>
+        `;
+        container.appendChild(placeholder);
+        lucide.createIcons();
+        return;
+    }
+
+    // Dibujamos los cubitos
+    for (let i = 0; i < Math.floor(count); i++) {
+        const cube = document.createElement("div");
+        cube.className = `sugar-cube ${isReal ? 'sugar-cube-real' : ''}`;
+        cube.title = `${i + 1} cubo de azúcar (~4 gramos)`;
+        cube.style.animationDelay = `${i * 0.05}s`;
+        
+        // Efecto hover/click individual
+        cube.addEventListener("click", () => {
+            if (!isReal) {
+                adjustSugar(-1);
+            }
+        });
+        
+        container.appendChild(cube);
+    }
+
+    // Pintar fracción de cubo (medio cubo) si es decimal (.5)
+    if (count % 1 !== 0) {
+        const halfCube = document.createElement("div");
+        halfCube.className = `sugar-cube ${isReal ? 'sugar-cube-real' : ''} overflow-hidden`;
+        halfCube.style.width = "19px"; // Cortado a la mitad
+        halfCube.style.borderRadius = "6px 0 0 6px";
+        halfCube.style.animationDelay = `${Math.floor(count) * 0.05}s`;
+        halfCube.title = "Medio cubo de azúcar (~2 gramos)";
+        
+        halfCube.addEventListener("click", () => {
+            if (!isReal) {
+                adjustSugar(-0.5);
+            }
+        });
+        
+        container.appendChild(halfCube);
+    }
+}
+
+function adjustSugar(amount) {
+    // Si incrementa o decrementa de a mitades
+    let target = userGuess + amount;
+    if (target < 0) target = 0;
+    if (target > 20) target = 20; // Límite por jugabilidad de diseño
+
+    if (target !== userGuess) {
+        userGuess = target;
+        document.getElementById("cube-count-display").textContent = userGuess;
+        
+        if (amount > 0) {
+            playSound("add");
+        } else {
+            playSound("remove");
+        }
+        
+        renderSugarCubes(userGuess);
+    }
+}
+
+function confirmGuess() {
+    const product = products[currentProductIndex];
+    const realCubes = product.sugarCubes;
+    const difference = Math.abs(userGuess - realCubes);
+    totalDeviation += difference;
+    
+    playerGuesses.push({
+        name: product.name,
+        emoji: product.emoji,
+        guess: userGuess,
+        real: realCubes
+    });
+
+    // Cambiar títulos y datos
+    document.getElementById("panel-title").textContent = "¡Resultado Revelado!";
+    document.getElementById("val-user").textContent = `${userGuess} cubito${userGuess === 1 ? '' : 's'} (${userGuess * 4}g)`;
+    document.getElementById("val-real").textContent = `${realCubes} cubito${realCubes === 1 ? '' : 's'} (${realCubes * 4}g)`;
+
+    // Mostrar el veredicto en base a la respuesta
+    const feedbackBox = document.getElementById("feedback-alert");
+    feedbackBox.className = "p-4 rounded-2xl text-center font-bold text-sm border";
+    
+    if (difference === 0) {
+        feedbackBox.classList.add("bg-emerald-50", "text-emerald-800", "border-emerald-100");
+        feedbackBox.textContent = "🎯 ¡Puntería Perfecta! Tienes una conciencia nutricional excepcional.";
+        playSound("success");
+    } else if (difference <= 1.5) {
+        feedbackBox.classList.add("bg-blue-50", "text-blue-800", "border-blue-100");
+        feedbackBox.textContent = `⚡ ¡Muy cerca! Fallaste solo por ${difference} cubito${difference === 1 ? '' : 's'}.`;
+        playSound("success");
+    } else {
+        feedbackBox.classList.add("bg-rose-50", "text-rose-800", "border-rose-100");
+        const stateWord = userGuess > realCubes ? "excediste" : "quedaste corto";
+        feedbackBox.textContent = `😲 ¡Vaya sorpresa! Te ${stateWord} por ${difference} cubito${difference === 1 ? '' : 's'}.`;
+        playSound("fail");
+    }
+
+    // Inyectar Dato Curioso
+    document.getElementById("fun-fact").textContent = product.fact;
+
+    // Ocultar controles normales, activar controles de revelación
+    document.getElementById("guessing-controls").classList.add("hidden");
+    document.getElementById("reveal-controls").classList.remove("hidden");
+
+    // Re-renderizar cubitos reales (los amarillentos) en el plato de visualización
+    renderSugarCubes(realCubes, true);
+    lucide.createIcons();
+}
+
+function nextProduct() {
+    playSound("click");
+    currentProductIndex++;
+    
+    if (currentProductIndex < products.length) {
+        loadProduct(currentProductIndex);
+    } else {
+        showSummary();
+    }
+}
+
+function showSummary() {
+    // Ocultar barra de progreso y pantalla de juego, mostrar resumen
+    document.getElementById("game-header").classList.add("hidden");
+    document.getElementById("game-screen").classList.add("hidden");
+    document.getElementById("summary-screen").classList.remove("hidden");
+
+    let totalUser = 0;
+    let totalReal = 0;
+    
+    const summaryList = document.getElementById("summary-list");
+    summaryList.innerHTML = "";
+
+    playerGuesses.forEach(item => {
+        totalUser += item.guess;
+        totalReal += item.real;
+
+        // Crear fila para la lista
+        const row = document.createElement("div");
+        row.className = "px-4 py-3 flex justify-between items-center text-sm text-slate-700 hover:bg-slate-100 transition-colors";
+        row.innerHTML = `
+            <div class="flex items-center gap-2">
+                <span class="text-xl">${item.emoji}</span>
+                <span class="font-bold">${item.name}</span>
+            </div>
+            <div class="flex gap-16 pr-2 font-semibold">
+                <span class="text-indigo-600">${item.guess}</span>
+                <span class="text-amber-600">${item.real}</span>
+            </div>
+        `;
+        summaryList.appendChild(row);
+    });
+
+    // Inyectar métricas en tarjetas
+    document.getElementById("summary-user-cubes").textContent = totalUser.toFixed(1);
+    document.getElementById("summary-real-cubes").textContent = totalReal.toFixed(1);
+    document.getElementById("summary-error").textContent = totalDeviation.toFixed(1);
+
+    // Otorgar un rango de detective
+    const badge = document.getElementById("badge-rank");
+    if (totalDeviation <= 4) {
+        badge.className = "bg-emerald-100 text-emerald-800 text-xs font-extrabold px-4 py-2 rounded-full title-font uppercase tracking-wider";
+        badge.textContent = "Rango: Gurú del Azúcar 🧠";
+    } else if (totalDeviation <= 10) {
+        badge.className = "bg-blue-100 text-blue-800 text-xs font-extrabold px-4 py-2 rounded-full title-font uppercase tracking-wider";
+        badge.textContent = "Rango: Detective Consciente 🕵️‍♂️";
+    } else if (totalDeviation <= 18) {
+        badge.className = "bg-amber-100 text-amber-800 text-xs font-extrabold px-4 py-2 rounded-full title-font uppercase tracking-wider";
+        badge.textContent = "Rango: Consumidor Distraído 🛒";
+    } else {
+        badge.className = "bg-red-100 text-red-800 text-xs font-extrabold px-4 py-2 rounded-full title-font uppercase tracking-wider";
+        badge.textContent = "Rango: Víctima del Marketing 😲";
+    }
+}
+
+function restartGame() {
+    playSound("click");
+    document.getElementById("summary-screen").classList.add("hidden");
+    startGame();
+}
+
+function copyResults() {
+    playSound("click");
+    
+    // Generar formato legible de texto para compartir
+    let shareText = `📊 ¡Completé el desafío 'Adivina cuánto Azúcar tiene'! 🍬\n\n`;
+    shareText += `Mis estimaciones totales: ${document.getElementById("summary-user-cubes").textContent} cubos.\n`;
+    shareText += `La realidad total: ${document.getElementById("summary-real-cubes").textContent} cubos.\n`;
+    shareText += `Desviación acumulada: ${document.getElementById("summary-error").textContent} cubitos.\n`;
+    shareText += `Rango obtenido: ${document.getElementById("badge-rank").textContent.replace("Rango: ", "")}\n\n`;
+    shareText += `¿Podrás superarme y adivinar cuánta azúcar ocultan tus alimentos diarios? ¡Pruébalo ahora!`;
+
+    // Intentar copiar al portapapeles con compatibilidad iFrame segura
+    const tempTextArea = document.createElement("textarea");
+    tempTextArea.value = shareText;
+    document.body.appendChild(tempTextArea);
+    tempTextArea.select();
+    
+    try {
+        const successful = document.execCommand('copy');
+        if (successful) {
+            showToast("¡Resultados copiados al portapapeles! Listo para compartir.");
+        } else {
+            showToast("No se pudo copiar el texto.");
+        }
+    } catch (err) {
+        showToast("Error al copiar resultados.");
+    }
+    
+    document.body.removeChild(tempTextArea);
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast-message");
+    document.getElementById("toast-text").textContent = message;
+    
+    toast.classList.remove("opacity-0", "translate-y-10", "pointer-events-none");
+    toast.classList.add("opacity-100", "translate-y-0");
+
+    setTimeout(() => {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-10", "pointer-events-none");
+    }, 3000);
+}
+
+// Arrancar Iconos de Lucide al cargar el documento
+window.onload = function() {
+    lucide.createIcons();
+}
+</script>
+</body>
+</html>
